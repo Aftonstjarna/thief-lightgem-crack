@@ -2,9 +2,9 @@
 
 **Author:** Aftonstjarna
 
-Displays a transparent crack overlay across the lightgem whenever Ghost is broken (`DrAchDetected` becomes non-zero), using a single `DarkOverlay.DrawBitmap` sprite (`intrface/lg_crack.png` + `intrface/lg_crack.mtl`) so both Classic and Remastered lightgem styles are supported without replacing every lightgem texture.
+Displays a transparent crack overlay across the lightgem crystal whenever Ghost is broken (`DrAchDetected` becomes non-zero), using a single `DarkOverlay.DrawBitmap` sprite (`intrface/lg_crack.png` + `intrface/lg_crack.mtl`) so both Classic and Remastered lightgem styles are supported without replacing every lightgem texture.
 
-The crack clears automatically if you reload an earlier undetected save, and hides whenever the HUD is hidden (`inv_enabled 0`).
+The crack clears automatically if you reload an earlier undetected save, and hides whenever the native HUD is hidden (`HideInterface` / `inv_enabled 0`).
 
 Self-contained in a single `.kpf` archive with no `-local` setup required.
 
@@ -59,9 +59,9 @@ To replace the included placeholder crack art with your own artwork:
 
 ## Changelog
 
-### v0.1.0
-- Initial prototype (pending in-game playtesting): `DarkOverlay.DrawBitmap` crack sprite triggered by `DrAchDetected`, `ui_scale` material scaling, automatic HUD toggle hiding, resolution/aspect-ratio positioning, alignment settings, and MCM support.
+### v1.0.0
+- Initial release: overlays a transparent crack across the lightgem crystal whenever Ghost is broken (`DrAchDetected`), clears automatically when reloading an earlier undetected save, hides with the native HUD, and includes alignment offsets, preview mode, and MCM configuration support.
 
 ## AI Notice
 
-This mod and its documentation were created with AI assistance. All behavior and configuration options are reviewed and playtested by the maintainer before release.
+This mod and its documentation were created with AI assistance. All behavior and configuration options were reviewed and playtested by the maintainer.

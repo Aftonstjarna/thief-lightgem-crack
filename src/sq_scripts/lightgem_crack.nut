@@ -6,19 +6,24 @@
 if ("g_LightgemCrackOverlay" in getroottable() && g_LightgemCrackOverlay != null) {
 	try {
 		g_LightgemCrackOverlay.Cleanup();
+	} catch (e) {
+	}
+	try {
 		DarkOverlay.RemoveHandler(g_LightgemCrackOverlay);
 	} catch (e) {
 	}
 	g_LightgemCrackOverlay = null;
 }
 
-class LightgemCrackOverlay extends IDarkOverlayHandler {
-	m_bmHandle = -1;
-	m_lastPlayer = 0;
-	m_lastSimTime = -1;
-	m_loggedRect = false;
-	m_loadFailed = false;
+g_LightgemCrackState <- {
+	bmHandle = -1,
+	lastPlayer = 0,
+	lastSimTime = -1,
+	loggedRect = false,
+	loadFailed = false
+};
 
+class LightgemCrackOverlay extends IDarkOverlayHandler {
 	function GetConfigInt(name, defaultVal) {
 		if (Engine.ConfigIsDefined(name)) {
 			local v = int_ref();
@@ -29,15 +34,16 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 	}
 
 	function Cleanup() {
-		if (m_bmHandle >= 0) {
+		local st = g_LightgemCrackState;
+		if (st.bmHandle >= 0) {
 			try {
-				DarkOverlay.FlushBitmap(m_bmHandle);
+				DarkOverlay.FlushBitmap(st.bmHandle);
 			} catch (e) {
 			}
-			m_bmHandle = -1;
+			st.bmHandle = -1;
 		}
-		m_loggedRect = false;
-		m_loadFailed = false;
+		st.loggedRect = false;
+		st.loadFailed = false;
 	}
 
 	function ComputeLightgemRect() {
@@ -80,17 +86,18 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 	}
 
 	function EnsureBitmap() {
-		if (m_loadFailed) {
+		local st = g_LightgemCrackState;
+		if (st.loadFailed) {
 			return false;
 		}
 
-		if (m_bmHandle < 0) {
-			m_bmHandle = DarkOverlay.GetBitmap("lg_crack");
-			if (m_bmHandle < 0) {
-				m_bmHandle = DarkOverlay.GetBitmap("lg_crack.png");
+		if (st.bmHandle < 0) {
+			st.bmHandle = DarkOverlay.GetBitmap("lg_crack");
+			if (st.bmHandle < 0) {
+				st.bmHandle = DarkOverlay.GetBitmap("lg_crack.png");
 			}
-			if (m_bmHandle < 0) {
-				m_loadFailed = true;
+			if (st.bmHandle < 0) {
+				st.loadFailed = true;
 				print("[LightgemCrack] Failed to load bitmap intrface/lg_crack.");
 				return false;
 			}
@@ -106,19 +113,21 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 				return;
 			}
 
+			local st = g_LightgemCrackState;
 			local simTime = Engine.SimTime();
-			local reloaded = (player != m_lastPlayer || simTime < m_lastSimTime || (m_lastSimTime >= 0 && simTime - m_lastSimTime > 5000));
+			local reloaded = (player != st.lastPlayer || simTime < st.lastSimTime || (st.lastSimTime >= 0 && simTime - st.lastSimTime > 5000));
 			if (reloaded) {
 				Cleanup();
 			}
-			m_lastPlayer = player;
-			m_lastSimTime = simTime;
+			st.lastPlayer = player;
+			st.lastSimTime = simTime;
 
 			if (GetConfigInt("lg_crack_enabled", 1) == 0) {
 				return;
 			}
 
-			if (Engine.ConfigIsDefined("inv_enabled") && GetConfigInt("inv_enabled", 1) == 0) {
+			local hudHidden = (Engine.ConfigIsDefined("inv_enabled") && GetConfigInt("inv_enabled", 1) == 0) || (Quest.Exists("HideInterface") && Quest.Get("HideInterface") != 0);
+			if (hudHidden) {
 				return;
 			}
 
@@ -139,7 +148,7 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 
 			local bwRef = int_ref();
 			local bhRef = int_ref();
-			DarkOverlay.GetBitmapSize(m_bmHandle, bwRef, bhRef);
+			DarkOverlay.GetBitmapSize(st.bmHandle, bwRef, bhRef);
 			local bw = bwRef.tointeger();
 			local bh = bhRef.tointeger();
 
@@ -148,12 +157,12 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 			local drawX = rect.x + ((rect.w - bw) / 2) + offX;
 			local drawY = rect.y + ((rect.h - bh) / 2) + offY;
 
-			if (!m_loggedRect) {
-				m_loggedRect = true;
+			if (!st.loggedRect) {
+				st.loggedRect = true;
 				print("[LightgemCrack] Canvas " + rect.cw + "x" + rect.ch + " -> gem rect (" + rect.x + ", " + rect.y + ", " + rect.w + "x" + rect.h + "), bitmap " + bw + "x" + bh + " at (" + drawX + ", " + drawY + ")");
 			}
 
-			DarkOverlay.DrawBitmap(m_bmHandle, drawX, drawY);
+			DarkOverlay.DrawBitmap(st.bmHandle, drawX, drawY);
 		} catch (e) {
 			print("[LightgemCrack] Error in DrawHUD: " + e);
 		}
@@ -162,4 +171,4 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 
 g_LightgemCrackOverlay <- LightgemCrackOverlay();
 DarkOverlay.AddHandler(g_LightgemCrackOverlay);
-print("[LightgemCrack] Lightgem Crack v0.1.0 registered.");
+print("[LightgemCrack] Lightgem Crack v1.0.0 registered.");
