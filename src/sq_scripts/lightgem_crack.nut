@@ -1,6 +1,7 @@
 // Lightgem Crack mod (ae_lgc.kpf)
-// Draws a transparent crack overlay over the lightgem using DarkOverlay's TOverlay API
-// whenever Ghost is broken (DrAchDetected != 0) or preview mode is enabled.
+// Draws a transparent crack overlay over the lightgem using DarkOverlay.DrawBitmap
+// in DrawHUD() with intrface/lg_crack.mtl (ui_scale 90 28) whenever Ghost is broken
+// (DrAchDetected != 0) or preview mode is enabled.
 
 if ("g_LightgemCrackOverlay" in getroottable() && g_LightgemCrackOverlay != null) {
 	try {
@@ -13,12 +14,6 @@ if ("g_LightgemCrackOverlay" in getroottable() && g_LightgemCrackOverlay != null
 
 class LightgemCrackOverlay extends IDarkOverlayHandler {
 	m_bmHandle = -1;
-	m_overlayId = -1;
-	m_lastX = -99999;
-	m_lastY = -99999;
-	m_lastW = -1;
-	m_lastH = -1;
-	m_lastAlpha = -1;
 	m_lastPlayer = 0;
 	m_lastSimTime = -1;
 	m_loggedRect = false;
@@ -33,24 +28,7 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 		return defaultVal;
 	}
 
-	function Clamp(v, lo, hi) {
-		if (v < lo) {
-			return lo;
-		}
-		if (v > hi) {
-			return hi;
-		}
-		return v;
-	}
-
 	function Cleanup() {
-		if (m_overlayId >= 0) {
-			try {
-				DarkOverlay.DestroyTOverlayItem(m_overlayId);
-			} catch (e) {
-			}
-			m_overlayId = -1;
-		}
 		if (m_bmHandle >= 0) {
 			try {
 				DarkOverlay.FlushBitmap(m_bmHandle);
@@ -58,11 +36,6 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 			}
 			m_bmHandle = -1;
 		}
-		m_lastX = -99999;
-		m_lastY = -99999;
-		m_lastW = -1;
-		m_lastH = -1;
-		m_lastAlpha = -1;
 		m_loggedRect = false;
 		m_loadFailed = false;
 	}
@@ -96,34 +69,17 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 			gemW = halfW * 2;
 		}
 
-		local scaleX = Clamp(GetConfigInt("lg_crack_scale_x", 100), 25, 300);
-		local scaleY = Clamp(GetConfigInt("lg_crack_scale_y", 100), 25, 300);
-		local offX = GetConfigInt("lg_crack_offset_x", 0);
-		local offY = GetConfigInt("lg_crack_offset_y", 0);
-
-		local finalW = (gemW * scaleX) / 100;
-		local finalH = (gemH * scaleY) / 100;
-		if (finalW < 1) {
-			finalW = 1;
-		}
-		if (finalH < 1) {
-			finalH = 1;
-		}
-
-		local finalX = left + ((gemW - finalW) / 2) + offX;
-		local finalY = top + ((gemH - finalH) / 2) + offY;
-
 		return {
-			x = finalX,
-			y = finalY,
-			w = finalW,
-			h = finalH,
+			x = left,
+			y = top,
+			w = gemW,
+			h = gemH,
 			cw = W,
 			ch = H
 		};
 	}
 
-	function EnsureOverlay(rect, alpha) {
+	function EnsureBitmap() {
 		if (m_loadFailed) {
 			return false;
 		}
@@ -131,58 +87,19 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 		if (m_bmHandle < 0) {
 			m_bmHandle = DarkOverlay.GetBitmap("lg_crack");
 			if (m_bmHandle < 0) {
+				m_bmHandle = DarkOverlay.GetBitmap("lg_crack.png");
+			}
+			if (m_bmHandle < 0) {
 				m_loadFailed = true;
 				print("[LightgemCrack] Failed to load bitmap intrface/lg_crack.");
 				return false;
 			}
 		}
 
-		local created = false;
-		if (m_overlayId < 0) {
-			m_overlayId = DarkOverlay.CreateTOverlayItemFromBitmap(rect.x, rect.y, alpha, m_bmHandle, 1);
-			if (m_overlayId < 0) {
-				m_loadFailed = true;
-				print("[LightgemCrack] Failed to create TOverlay item for lg_crack.");
-				return false;
-			}
-			DarkOverlay.UpdateTOverlaySize(m_overlayId, rect.w, rect.h);
-			m_lastX = rect.x;
-			m_lastY = rect.y;
-			m_lastW = rect.w;
-			m_lastH = rect.h;
-			m_lastAlpha = alpha;
-			created = true;
-		} else {
-			local posChanged = (rect.x != m_lastX || rect.y != m_lastY);
-			local sizeChanged = (rect.w != m_lastW || rect.h != m_lastH);
-			if (posChanged) {
-				DarkOverlay.UpdateTOverlayPosition(m_overlayId, rect.x, rect.y);
-				m_lastX = rect.x;
-				m_lastY = rect.y;
-			}
-			if (sizeChanged) {
-				DarkOverlay.UpdateTOverlaySize(m_overlayId, rect.w, rect.h);
-				m_lastW = rect.w;
-				m_lastH = rect.h;
-			}
-			if (alpha != m_lastAlpha) {
-				DarkOverlay.UpdateTOverlayAlpha(m_overlayId, alpha);
-				m_lastAlpha = alpha;
-			}
-			if (!m_loggedRect || posChanged || sizeChanged) {
-				created = true;
-			}
-		}
-
-		if (created || !m_loggedRect) {
-			m_loggedRect = true;
-			print("[LightgemCrack] Canvas " + rect.cw + "x" + rect.ch + " -> gem rect (" + rect.x + ", " + rect.y + ", " + rect.w + "x" + rect.h + ")");
-		}
-
 		return true;
 	}
 
-	function DrawTOverlay() {
+	function DrawHUD() {
 		try {
 			local player = Object.Named("Player");
 			if (!player || !Object.Exists(player)) {
@@ -216,12 +133,29 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 				return;
 			}
 
-			local alpha = Clamp(GetConfigInt("lg_crack_alpha", 220), 0, 255);
-			if (EnsureOverlay(rect, alpha)) {
-				DarkOverlay.DrawTOverlayItem(m_overlayId);
+			if (!EnsureBitmap()) {
+				return;
 			}
+
+			local bwRef = int_ref();
+			local bhRef = int_ref();
+			DarkOverlay.GetBitmapSize(m_bmHandle, bwRef, bhRef);
+			local bw = bwRef.tointeger();
+			local bh = bhRef.tointeger();
+
+			local offX = GetConfigInt("lg_crack_offset_x", 0);
+			local offY = GetConfigInt("lg_crack_offset_y", 0);
+			local drawX = rect.x + ((rect.w - bw) / 2) + offX;
+			local drawY = rect.y + ((rect.h - bh) / 2) + offY;
+
+			if (!m_loggedRect) {
+				m_loggedRect = true;
+				print("[LightgemCrack] Canvas " + rect.cw + "x" + rect.ch + " -> gem rect (" + rect.x + ", " + rect.y + ", " + rect.w + "x" + rect.h + "), bitmap " + bw + "x" + bh + " at (" + drawX + ", " + drawY + ")");
+			}
+
+			DarkOverlay.DrawBitmap(m_bmHandle, drawX, drawY);
 		} catch (e) {
-			print("[LightgemCrack] Error in DrawTOverlay: " + e);
+			print("[LightgemCrack] Error in DrawHUD: " + e);
 		}
 	}
 }
