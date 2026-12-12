@@ -10,9 +10,9 @@ Self-contained in a single `.kpf` archive with no `-local` setup required.
 
 ## Installation
 
-1. Open your *Thief: The Dark Project Remastered* install folder
+1. Open your *Thief: The Dark Project Remastered* install folder (`$GAME_DIR`)
    (In Steam: right-click the game → **Manage** → **Browse local files**).
-2. Copy `ae_lgc.kpf` into `$GAME_DIR/mods/`.
+2. Extract `ae_lgc-<version>.zip` directly into `$GAME_DIR/` so `mods/ae_lgc.kpf` goes into `$GAME_DIR/mods/`.
 3. Launch the game, open **Extras** → **Mods**, enable **Lightgem Crack**, and click **Apply**. *(Alternatively, add `kpf:/mods/ae_lgc` to `mod_path` in `cam_user.cfg`.)*
 
 ## Configuration (Optional)

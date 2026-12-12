@@ -47,19 +47,23 @@ def read_mod_version(repo_root: Path) -> str:
     return version
 
 
-def build_release_zip(repo_root: Path, kpf_path: Path, output_dir: Path) -> Path | None:
+def build_release_zip(repo_root: Path, kpf_path: Path, output_dir: Path) -> Path:
     ext_dirs = find_external_dirs(repo_root)
-    if not ext_dirs:
-        return None
     version = read_mod_version(repo_root)
     output_dir.mkdir(parents=True, exist_ok=True)
     zip_path = output_dir / f"{MOD_NAME}-{version}.zip"
-    with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-        zf.write(kpf_path, f"mods/{MOD_NAME}.kpf")
-        for ext_dir in ext_dirs:
-            for file_path in sorted(p for p in ext_dir.rglob("*") if p.is_file()):
-                arcname = file_path.relative_to(repo_root).as_posix()
-                zf.write(file_path, arcname)
+    tmp_path = zip_path.with_name(zip_path.name + ".tmp")
+    try:
+        with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            zf.write(kpf_path, f"mods/{MOD_NAME}.kpf")
+            for ext_dir in ext_dirs:
+                for file_path in sorted(p for p in ext_dir.rglob("*") if p.is_file()):
+                    arcname = file_path.relative_to(repo_root).as_posix()
+                    zf.write(file_path, arcname)
+        tmp_path.replace(zip_path)
+    finally:
+        if tmp_path.exists():
+            tmp_path.unlink()
     return zip_path
 
 
