@@ -1,7 +1,8 @@
 // Lightgem Crack mod (ae_lgc.kpf)
 // Draws a transparent crack overlay over the lightgem using DarkOverlay.DrawBitmap
 // in DrawHUD() with intrface/lg_crack.mtl (ui_scale 90 28) whenever Ghost is broken
-// (DrAchDetected != 0) or preview mode is enabled.
+// (DrAchDetected != 0) or preview mode is enabled, and optionally plays a one-shot
+// glass-shatter sound (snd/sfx/lg_crack.wav) when Ghost breaks during gameplay.
 
 if ("g_LightgemCrackOverlay" in getroottable() && g_LightgemCrackOverlay != null) {
 	try {
@@ -20,7 +21,10 @@ g_LightgemCrackState <- {
 	lastPlayer = 0,
 	lastSimTime = -1,
 	loggedRect = false,
-	loadFailed = false
+	loadFailed = false,
+	initialized = false,
+	wasGhostBroken = false,
+	soundPreloaded = false
 };
 
 class LightgemCrackOverlay extends IDarkOverlayHandler {
@@ -44,6 +48,9 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 		}
 		st.loggedRect = false;
 		st.loadFailed = false;
+		st.initialized = false;
+		st.wasGhostBroken = false;
+		st.soundPreloaded = false;
 	}
 
 	function ComputeLightgemRect() {
@@ -106,6 +113,34 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 		return true;
 	}
 
+	function PreloadCrackSound() {
+		local st = g_LightgemCrackState;
+		if (st.soundPreloaded) {
+			return;
+		}
+		st.soundPreloaded = true;
+		try {
+			Sound.PreLoad("lg_crack");
+		} catch (e) {
+			print("[LightgemCrack] Failed to preload crack sound: " + e);
+		}
+	}
+
+	function PlayCrackSound(player) {
+		local played = false;
+		try {
+			played = Sound.PlayAmbient(player, "lg_crack");
+		} catch (e) {
+			print("[LightgemCrack] Failed to play crack sound: " + e);
+			return;
+		}
+		if (played) {
+			print("[LightgemCrack] Played crack sound (lg_crack).");
+		} else {
+			print("[LightgemCrack] Sound.PlayAmbient returned false for lg_crack.");
+		}
+	}
+
 	function DrawHUD() {
 		try {
 			local player = Object.Named("Player");
@@ -122,7 +157,27 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 			st.lastPlayer = player;
 			st.lastSimTime = simTime;
 
-			if (GetConfigInt("lg_crack_enabled", 1) == 0) {
+			local enabled = GetConfigInt("lg_crack_enabled", 1) != 0;
+			local soundEnabled = GetConfigInt("lg_crack_sound", 1) != 0;
+			local ghostBroken = Quest.Exists("DrAchDetected") && Quest.Get("DrAchDetected") != 0;
+
+			if (enabled && soundEnabled) {
+				PreloadCrackSound();
+			}
+
+			if (!st.initialized) {
+				st.initialized = true;
+				st.wasGhostBroken = ghostBroken;
+			} else if (ghostBroken && !st.wasGhostBroken) {
+				st.wasGhostBroken = true;
+				if (enabled && soundEnabled) {
+					PlayCrackSound(player);
+				}
+			} else if (!ghostBroken && st.wasGhostBroken) {
+				st.wasGhostBroken = false;
+			}
+
+			if (!enabled) {
 				return;
 			}
 
@@ -131,7 +186,6 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 				return;
 			}
 
-			local ghostBroken = Quest.Exists("DrAchDetected") && Quest.Get("DrAchDetected") != 0;
 			local preview = GetConfigInt("lg_crack_preview", 0) != 0;
 			if (!ghostBroken && !preview) {
 				return;

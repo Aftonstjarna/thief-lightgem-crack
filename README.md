@@ -2,7 +2,7 @@
 
 **Author:** Aftonstjarna
 
-Displays a transparent crack overlay across the lightgem crystal whenever Ghost is broken (`DrAchDetected` becomes non-zero), using a single `DarkOverlay.DrawBitmap` sprite (`intrface/lg_crack.png` + `intrface/lg_crack.mtl`) so both Classic and Remastered lightgem styles are supported without replacing every lightgem texture.
+Displays a transparent crack overlay across the lightgem crystal whenever Ghost is broken (`DrAchDetected` becomes non-zero), using a single `DarkOverlay.DrawBitmap` sprite (`intrface/lg_crack.png` + `intrface/lg_crack.mtl`) so both Classic and Remastered lightgem styles are supported without replacing every lightgem texture. It can also play a one-shot glass-shatter sound effect (`snd/sfx/lg_crack.wav`) when Ghost breaks during gameplay.
 
 The crack clears automatically if you reload an earlier undetected save, and hides whenever the native HUD is hidden (`HideInterface` / `inv_enabled 0`).
 
@@ -35,6 +35,7 @@ Available settings:
 | Setting | Default | Description |
 |---|---|---|
 | `lg_crack_enabled <0\|1>` | `1` | `1` = Show crack overlay when Ghost is broken<br>`0` = Disable overlay |
+| `lg_crack_sound <0\|1>` | `1` | `1` = Play a glass-shatter sound once when Ghost breaks during gameplay<br>`0` = Disable crack sound |
 | `lg_crack_preview <0\|1>` | `0` | `1` = Always show crack even before detection (useful for testing alignment)<br>`0` = Show only when `DrAchDetected` is set |
 | `lg_crack_offset_x <int>` | `0` | Horizontal offset in pixels from the calculated lightgem center |
 | `lg_crack_offset_y <int>` | `0` | Vertical offset in pixels from the calculated lightgem center |
@@ -43,12 +44,13 @@ Example `.cfg` snippet:
 
 ```text
 lg_crack_enabled 1
+lg_crack_sound 1
 lg_crack_preview 0
 lg_crack_offset_x 0
 lg_crack_offset_y 0
 ```
 
-## Custom Artwork
+## Custom Artwork & Sound
 
 To replace the included placeholder crack art with your own artwork:
 
@@ -56,6 +58,12 @@ To replace the included placeholder crack art with your own artwork:
 2. Adjust `src/intrface/lg_crack.mtl` (`ui_scale 90 28`) if you want a different drawn size on the scaled HUD canvas.
 3. Run `python3 pack.py` to rebuild `dist/ae_lgc.kpf`.
 4. Enable `lg_crack_preview 1` in MCM or `cam_user.cfg` to inspect and fine-tune position directly in-game without waiting for a guard to detect you.
+
+To replace the crack sound effect, swap `src/snd/sfx/lg_crack.wav` with your own 16-bit PCM `.wav` file and rebuild with `python3 pack.py`.
+
+## Credits
+
+- Glass shatter sound effect by freesound_community on Pixabay / Freesound.
 
 ## Changelog
 

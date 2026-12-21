@@ -14,6 +14,13 @@ if mcm_registry and mcm_registry.register then
             },
             {
                 type = "bool",
+                var = "lg_crack_sound",
+                label = "Play Crack Sound",
+                default = 1,
+                desc = "Play a glass-shatter sound once when Ghost is broken during gameplay (does not play when loading an already-detected save)."
+            },
+            {
+                type = "bool",
                 var = "lg_crack_preview",
                 label = "Always Show (Preview)",
                 default = 0,
