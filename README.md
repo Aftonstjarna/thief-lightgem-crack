@@ -67,6 +67,11 @@ To replace the crack sound effect, swap `src/snd/sfx/lg_crack.wav` with your own
 
 ## Changelog
 
+### v1.1.0
+- Added a one-shot glass-shatter sound effect (`snd/sfx/lg_crack.wav`) that plays once when Ghost breaks during active gameplay (`DrAchDetected` flips from `0` to non-zero), without replaying when loading an already-detected save or toggling preview mode.
+- Added the `lg_crack_sound` setting (default `1`) in `cam_user.cfg` and MCM to toggle the crack sound.
+- Packaged releases as a root-extract archive (`ae_lgc-1.1.0.zip`) containing `mods/ae_lgc.kpf`.
+
 ### v1.0.0
 - Initial release: overlays a transparent crack across the lightgem crystal whenever Ghost is broken (`DrAchDetected`), clears automatically when reloading an earlier undetected save, hides with the native HUD, and includes alignment offsets, preview mode, and MCM configuration support.
 

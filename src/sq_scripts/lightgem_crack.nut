@@ -225,4 +225,4 @@ class LightgemCrackOverlay extends IDarkOverlayHandler {
 
 g_LightgemCrackOverlay <- LightgemCrackOverlay();
 DarkOverlay.AddHandler(g_LightgemCrackOverlay);
-print("[LightgemCrack] Lightgem Crack v1.0.0 registered.");
+print("[LightgemCrack] Lightgem Crack v1.1.0 registered.");
